@@ -48,20 +48,23 @@ path = "/srv/media/config/seerr/settings.json"
 settings = json.load(open(path))
 settings["main"]["mediaServerType"] = 4  # servidor de mídia não configurado
 settings["public"]["initialized"] = False  # reabre o assistente do Seerr
+settings["jellyfin"]["ip"] = ""  # libera um endereço novo no assistente
 settings["sessionSecret"] = secrets.token_hex(32)  # encerra os logins abertos
 json.dump(settings, open(path, "w"), indent=1, ensure_ascii=False)
 PY
 docker compose start seerr
 ```
 
-Trocar o `sessionSecret` é o que obriga o login no Jellyfin: com uma sessão
-antiga ainda válida no navegador, o assistente pula essa etapa e termina sem
-religar nada (`tipo de servidor` continua `4` na conferência abaixo).
+Os quatro campos são necessários. Com uma sessão antiga ainda válida no
+navegador, o assistente pula o login no Jellyfin e termina sem religar nada
+(`tipo de servidor` continua `4` na conferência abaixo). Com o endereço antigo
+ainda gravado, o login falha com "Something went wrong while trying to sign in".
 
 Ajuste `/srv/media/config` se o `CONFIG_ROOT` for outro. Depois abra
 `http://IP_DO_SERVIDOR:5055`: o Seerr mostra o assistente de configuração.
-Escolha Jellyfin e informe o host `jellyfin`, a porta `8096` e o administrador
-criado no passo 1. No passo seguinte, sincronize e habilite `Filmes` e
+Escolha Jellyfin e informe o host `jellyfin` (o nome do container; `127.0.0.1`
+não funciona de dentro do Seerr), a porta `8096` e o administrador criado no
+passo 1. No passo seguinte, sincronize e habilite `Filmes` e
 `Séries`. Radarr e Sonarr já aparecem configurados; conclua o assistente.
 
 Confira que nada se perdeu:
