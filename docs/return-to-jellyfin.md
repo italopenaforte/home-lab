@@ -43,15 +43,20 @@ mkdir -p backups
 tar -czf "backups/seerr-$(date +%Y%m%d-%H%M%S).tar.gz" -C /srv/media/config seerr
 docker compose stop seerr
 python3 - <<'PY'
-import json
+import json, secrets
 path = "/srv/media/config/seerr/settings.json"
 settings = json.load(open(path))
 settings["main"]["mediaServerType"] = 4  # servidor de mídia não configurado
 settings["public"]["initialized"] = False  # reabre o assistente do Seerr
+settings["sessionSecret"] = secrets.token_hex(32)  # encerra os logins abertos
 json.dump(settings, open(path, "w"), indent=1, ensure_ascii=False)
 PY
 docker compose start seerr
 ```
+
+Trocar o `sessionSecret` é o que obriga o login no Jellyfin: com uma sessão
+antiga ainda válida no navegador, o assistente pula essa etapa e termina sem
+religar nada (`tipo de servidor` continua `4` na conferência abaixo).
 
 Ajuste `/srv/media/config` se o `CONFIG_ROOT` for outro. Depois abra
 `http://IP_DO_SERVIDOR:5055`: o Seerr mostra o assistente de configuração.
