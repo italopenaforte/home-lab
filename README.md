@@ -2,7 +2,7 @@
 
 Servidor de mídia doméstico enxuto para um mini PC com Ubuntu Server. A stack
 recebe pedidos de filmes e séries, baixa torrents, organiza a biblioteca,
-busca legendas e disponibiliza o conteúdo pelo Emby.
+busca legendas e disponibiliza o conteúdo pelo Jellyfin.
 
 ## Arquitetura
 
@@ -10,7 +10,7 @@ busca legendas e disponibiliza o conteúdo pelo Emby.
 Seerr ──> Radarr / Sonarr <── Prowlarr
                 │
                 ├──> qBittorrent
-                └──> /data/library ──> Emby
+                └──> /data/library ──> Jellyfin
 Bazarr <── Radarr / Sonarr
    └────> legendas em /data/library
 ```
@@ -25,7 +25,8 @@ Serviços incluídos:
 | Radarr | Organização de filmes | `7878` |
 | Sonarr | Organização de séries | `8989` |
 | Bazarr | Busca automática de legendas | `6767` |
-| Emby | Reprodução da biblioteca | `8096` |
+| Jellyfin | Reprodução da biblioteca, com transcodificação por GPU | `8096` |
+| Emby | Servidor anterior, mantido temporariamente | `8097` |
 | Seerr | Pedidos de filmes e séries | `5055` |
 | Homepage | Atalhos para todas as interfaces | `3000` |
 
@@ -56,13 +57,14 @@ A página inicial fica em `http://HOMEPAGE_SERVER_HOST:3000`. Ajuste
 `HOMEPAGE_SERVER_HOST` no `.env` para o IP reservado ou hostname do servidor.
 
 Depois do primeiro acesso, siga [docs/media-setup.md](docs/media-setup.md) para
-ligar qBittorrent, Prowlarr, Radarr, Sonarr, Emby, Seerr e Bazarr.
+ligar qBittorrent, Prowlarr, Radarr, Sonarr, Jellyfin, Seerr e Bazarr.
 
-Se a instalação ainda usa Jellyfin, `./scripts/deploy.sh` faz a troca: baixa
-o Emby, para e remove o container antigo e verifica a interface do Emby.
-Não há retorno automático ao Jellyfin. Veja [docs/migrate-to-emby.md](docs/migrate-to-emby.md).
-A biblioteca é reaproveitada; usuários, histórico e a conexão do Seerr
-precisam ser configurados separadamente.
+O Jellyfin é o servidor de mídia principal e já sobe com a aceleração por GPU
+(Intel Quick Sync) configurada. O Emby continua na stack, em outra porta, até
+ser removido por decisão explícita: `./scripts/deploy.sh` nunca para nem remove
+nenhum dos dois. Veja [docs/return-to-jellyfin.md](docs/return-to-jellyfin.md)
+para o assistente inicial, a reconexão do Seerr e do Bazarr e a importação do
+que já foi assistido no Emby.
 
 ### Adição a uma stack já em execução
 
@@ -84,6 +86,8 @@ Compose respeita esses valores.
 ```text
 /srv/media/
 ├── config/
+│   ├── jellyfin/
+│   ├── jellyfin-cache/
 │   ├── emby/
 │   ├── seerr/
 │   ├── bazarr/
