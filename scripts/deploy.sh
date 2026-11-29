@@ -46,20 +46,17 @@ def port(service, target):
 print(os.path.dirname(volume("jellyfin", "/config")))
 print(volume("qbittorrent", "/data"))
 print(port("jellyfin", 8096))
-print(port("emby", 8096))
 print(port("homepage", 3000))
 ')"
 mapfile -t VALUES <<< "$RESOLVED"
 CONFIG_ROOT="${VALUES[0]}"
 DATA_ROOT="${VALUES[1]}"
 JELLYFIN_PORT="${VALUES[2]}"
-EMBY_PORT="${VALUES[3]}"
-HOMEPAGE_PORT="${VALUES[4]}"
+HOMEPAGE_PORT="${VALUES[3]}"
 
 docker info >/dev/null
 # shellcheck source=scripts/lib/jellyfin-setup.sh
 source "$ROOT_DIR/scripts/lib/jellyfin-setup.sh"
-check_media_ports
 
 mkdir -p \
   "$CONFIG_ROOT/qbittorrent" \
@@ -69,7 +66,6 @@ mkdir -p \
   "$CONFIG_ROOT/bazarr" \
   "$CONFIG_ROOT/jellyfin" \
   "$CONFIG_ROOT/jellyfin-cache" \
-  "$CONFIG_ROOT/emby" \
   "$CONFIG_ROOT/seerr" \
   "$DATA_ROOT/torrents/incomplete" \
   "$DATA_ROOT/torrents/movies" \
@@ -84,7 +80,7 @@ if [[ "${1:-}" == "--add-ons" ]]; then
 else
   command -v curl >/dev/null || { echo "Erro: instale curl antes do deploy." >&2; exit 1; }
   seed_jellyfin_encoding
-  start_media_stack
+  docker compose up -d
   wait_for_jellyfin
 fi
 
@@ -92,5 +88,4 @@ echo
 docker compose ps
 echo
 echo "Jellyfin: http://$(hostname -I | awk '{print $1}'):$JELLYFIN_PORT"
-echo "Emby: http://$(hostname -I | awk '{print $1}'):$EMBY_PORT"
 echo "Homepage: http://$(hostname -I | awk '{print $1}'):$HOMEPAGE_PORT"

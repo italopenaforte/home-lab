@@ -1,17 +1,9 @@
 # Voltar para o Jellyfin
 
-O Jellyfin sobe ao lado do Emby. A biblioteca é a mesma (`DATA_ROOT/library`,
-montada em `/media` somente para leitura nos dois) e nada do Emby é apagado.
-`./scripts/deploy.sh` nunca para nem remove o container de nenhum dos dois.
-
-| Servidor | Endereço | Configuração |
-| --- | --- | --- |
-| Jellyfin | `http://IP_DO_SERVIDOR:8096` | `CONFIG_ROOT/jellyfin` |
-| Emby | `http://IP_DO_SERVIDOR:8097` | `CONFIG_ROOT/emby` |
-
-O `.env` pode trocar essas portas com `JELLYFIN_PORT` e `EMBY_PORT`. A
-descoberta automática na rede (`7359/udp`) fica com o Jellyfin; clientes do Emby
-precisam do endereço digitado enquanto ele existir.
+Use este procedimento quando o Jellyfin substitui outro servidor de mídia
+(a stack já usou o Emby) ou quando ele é reinstalado do zero. A biblioteca em
+`DATA_ROOT/library` é reaproveitada; usuários e identificadores do servidor são
+novos, e por isso o Seerr e o Bazarr precisam ser religados.
 
 No servidor, atualize o repositório e execute:
 
@@ -19,7 +11,7 @@ No servidor, atualize o repositório e execute:
 ./scripts/deploy.sh
 ```
 
-O deploy recria o Emby na porta nova, sobe o Jellyfin e espera
+O deploy sobe o Jellyfin em `http://IP_DO_SERVIDOR:8096` e espera
 `http://127.0.0.1:8096/health` responder antes de informar sucesso.
 
 ## 1. Assistente inicial
@@ -51,20 +43,28 @@ mkdir -p backups
 tar -czf "backups/seerr-$(date +%Y%m%d-%H%M%S).tar.gz" -C /srv/media/config seerr
 docker compose stop seerr
 python3 - <<'PY'
-import json
+import json, secrets
 path = "/srv/media/config/seerr/settings.json"
 settings = json.load(open(path))
 settings["main"]["mediaServerType"] = 4  # servidor de mídia não configurado
 settings["public"]["initialized"] = False  # reabre o assistente do Seerr
+settings["jellyfin"]["ip"] = ""  # libera um endereço novo no assistente
+settings["sessionSecret"] = secrets.token_hex(32)  # encerra os logins abertos
 json.dump(settings, open(path, "w"), indent=1, ensure_ascii=False)
 PY
 docker compose start seerr
 ```
 
+Os quatro campos são necessários. Com uma sessão antiga ainda válida no
+navegador, o assistente pula o login no Jellyfin e termina sem religar nada
+(`tipo de servidor` continua `4` na conferência abaixo). Com o endereço antigo
+ainda gravado, o login falha com "Something went wrong while trying to sign in".
+
 Ajuste `/srv/media/config` se o `CONFIG_ROOT` for outro. Depois abra
 `http://IP_DO_SERVIDOR:5055`: o Seerr mostra o assistente de configuração.
-Escolha Jellyfin e informe o host `jellyfin`, a porta `8096` e o administrador
-criado no passo 1. No passo seguinte, sincronize e habilite `Filmes` e
+Escolha Jellyfin e informe o host `jellyfin` (o nome do container; `127.0.0.1`
+não funciona de dentro do Seerr), a porta `8096` e o administrador criado no
+passo 1. No passo seguinte, sincronize e habilite `Filmes` e
 `Séries`. Radarr e Sonarr já aparecem configurados; conclua o assistente.
 
 Confira que nada se perdeu:
@@ -90,31 +90,13 @@ No Jellyfin, crie uma chave em **Painel > Chaves de API**. No Bazarr, em
 **Settings > Jellyfin**, mantenha o endereço `http://jellyfin:8096`, cole a
 chave, teste a conexão e selecione de novo as bibliotecas `Filmes` e `Séries`.
 
-## 5. Importar o que já foi assistido no Emby
+## Restos do Emby
 
-O script copia do Emby para o Jellyfin os filmes e episódios vistos e a posição
-dos que estão em andamento. O casamento é pelo caminho idêntico do arquivo;
-o Emby só é lido.
-
-Crie uma chave de API em cada servidor (no Emby, **Configurações > Chaves de
-API**; no Jellyfin, **Painel > Chaves de API**) e rode primeiro a simulação:
+O Emby não faz mais parte da stack e o deploy não remove nada sozinho. Se o
+container antigo ainda existir, ele continua rodando e pode segurar a porta
+`8096`. Remova-o e, depois de decidir que não há retorno, a configuração:
 
 ```bash
-export EMBY_API_KEY=... JELLYFIN_API_KEY=...
-./scripts/import-emby-watched.py           # só mostra o que faria
-./scripts/import-emby-watched.py --apply   # grava no Jellyfin
+docker rm -f emby
+rm -rf /srv/media/config/emby
 ```
-
-Cada linha traz a decisão (`visto`, `posição`, `sem correspondência` ou
-`já está igual`) e o arquivo. Itens em `sem correspondência` ainda não foram
-varridos pelo Jellyfin ou mudaram de nome; rode de novo depois da varredura. A
-importação é única: o que for assistido no Emby depois dela não é levado, a
-menos que o script rode outra vez. Apague as duas chaves ao terminar.
-
-Com mais de um usuário, indique `--emby-user` e `--jellyfin-user`.
-
-## Remover o Emby
-
-É um passo separado e explícito, fora deste procedimento: o deploy não o
-executa. Só remova o serviço `emby` do `compose.yaml` e o diretório
-`CONFIG_ROOT/emby` depois de decidir que não há retorno.

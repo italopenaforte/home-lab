@@ -1,13 +1,5 @@
 # Sourced by deploy.sh after resolving the Compose configuration.
 
-# An .env written for the Emby-only stack may still say EMBY_PORT=8096, which is
-# now Jellyfin's default; Docker would fail later with a less obvious message.
-check_media_ports() {
-  [[ "$JELLYFIN_PORT" != "$EMBY_PORT" ]] && return 0
-  echo "Erro: JELLYFIN_PORT e EMBY_PORT usam a mesma porta ($JELLYFIN_PORT). Defina EMBY_PORT=8097 no .env." >&2
-  return 1
-}
-
 # Jellyfin fills every element missing from this file with its own default, so
 # only the hardware-acceleration choices are written here.
 seed_jellyfin_encoding() {
@@ -34,14 +26,6 @@ seed_jellyfin_encoding() {
 </EncodingOptions>
 XML
   echo "Aceleração por GPU (Intel Quick Sync) configurada para o Jellyfin."
-}
-
-start_media_stack() {
-  # A container from before this change may still hold the Jellyfin ports
-  # (8096/tcp, 7359/udp). Recreate it on its new port first, or Docker refuses
-  # to start Jellyfin.
-  docker compose up -d emby
-  docker compose up -d
 }
 
 wait_for_jellyfin() {

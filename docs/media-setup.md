@@ -99,8 +99,8 @@ conversão por CPU: confira `/dev/dri` e os valores de `RENDER_GID` e
 Sempre prefira clientes e formatos capazes de direct play. Isso reduz consumo,
 calor e uso do SSD.
 
-O Emby continua disponível em `http://IP_DO_SERVIDOR:8097` enquanto não for
-removido. Veja [return-to-jellyfin.md](return-to-jellyfin.md).
+Se o Jellyfin substituiu outro servidor ou foi reinstalado, o Seerr e o Bazarr
+precisam ser religados: veja [return-to-jellyfin.md](return-to-jellyfin.md).
 
 ## 5. Verificação dos hardlinks
 
