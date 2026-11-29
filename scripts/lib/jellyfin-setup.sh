@@ -1,5 +1,13 @@
 # Sourced by deploy.sh after resolving the Compose configuration.
 
+# An .env written for the Emby-only stack may still say EMBY_PORT=8096, which is
+# now Jellyfin's default; Docker would fail later with a less obvious message.
+check_media_ports() {
+  [[ "$JELLYFIN_PORT" != "$EMBY_PORT" ]] && return 0
+  echo "Erro: JELLYFIN_PORT e EMBY_PORT usam a mesma porta ($JELLYFIN_PORT). Defina EMBY_PORT=8097 no .env." >&2
+  return 1
+}
+
 # Jellyfin fills every element missing from this file with its own default, so
 # only the hardware-acceleration choices are written here.
 seed_jellyfin_encoding() {

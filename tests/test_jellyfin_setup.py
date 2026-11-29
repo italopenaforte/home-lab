@@ -21,6 +21,7 @@ curl() {
 }
 sleep() { :; }
 source "$HELPER"
+check_media_ports
 seed_jellyfin_encoding
 start_media_stack
 wait_for_jellyfin
@@ -36,15 +37,24 @@ class JellyfinSetupTests(unittest.TestCase):
         self.config = self.root / "config with spaces"
         self.encoding = self.config / "jellyfin/config/encoding.xml"
 
-    def deploy(self, scenario="success"):
+    def deploy(self, scenario="success", emby_port="18097"):
         for log in ("actions", "http"):
             (self.root / log).unlink(missing_ok=True)
         env = dict(os.environ, ROOT_DIR=str(self.root), CONFIG_ROOT=str(self.config),
-                   JELLYFIN_PORT="18096", HELPER=str(HELPER), SCENARIO=scenario)
+                   JELLYFIN_PORT="18096", EMBY_PORT=emby_port, HELPER=str(HELPER),
+                   SCENARIO=scenario)
         result = subprocess.run(["bash", "-c", HARNESS], env=env,
                                 capture_output=True, text=True)
-        actions = (self.root / "actions").read_text().splitlines()
+        actions_log = self.root / "actions"
+        actions = actions_log.read_text().splitlines() if actions_log.exists() else []
         return result, actions
+
+    def test_shared_port_stops_the_deploy_before_anything_changes(self):
+        result, actions = self.deploy(emby_port="18096")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("EMBY_PORT=8097", result.stderr)
+        self.assertEqual(actions, [])
+        self.assertFalse(self.encoding.exists())
 
     def test_first_install_enables_quick_sync(self):
         result, _ = self.deploy()

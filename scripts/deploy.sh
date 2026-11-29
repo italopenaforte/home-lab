@@ -59,6 +59,7 @@ HOMEPAGE_PORT="${VALUES[4]}"
 docker info >/dev/null
 # shellcheck source=scripts/lib/jellyfin-setup.sh
 source "$ROOT_DIR/scripts/lib/jellyfin-setup.sh"
+check_media_ports
 
 mkdir -p \
   "$CONFIG_ROOT/qbittorrent" \
