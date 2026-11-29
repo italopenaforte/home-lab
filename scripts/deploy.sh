@@ -43,22 +43,23 @@ def volume(service, target):
     return next(v["source"] for v in c["services"][service]["volumes"] if v["target"] == target)
 def port(service, target):
     return next(str(p["published"]) for p in c["services"][service]["ports"] if p["target"] == target)
-print(c["name"])
-print(os.path.dirname(volume("emby", "/config")))
+print(os.path.dirname(volume("jellyfin", "/config")))
 print(volume("qbittorrent", "/data"))
+print(port("jellyfin", 8096))
 print(port("emby", 8096))
 print(port("homepage", 3000))
 ')"
 mapfile -t VALUES <<< "$RESOLVED"
-PROJECT_NAME="${VALUES[0]}"
-CONFIG_ROOT="${VALUES[1]}"
-DATA_ROOT="${VALUES[2]}"
+CONFIG_ROOT="${VALUES[0]}"
+DATA_ROOT="${VALUES[1]}"
+JELLYFIN_PORT="${VALUES[2]}"
 EMBY_PORT="${VALUES[3]}"
 HOMEPAGE_PORT="${VALUES[4]}"
 
 docker info >/dev/null
-# shellcheck source=scripts/lib/emby-migration.sh
-source "$ROOT_DIR/scripts/lib/emby-migration.sh"
+# shellcheck source=scripts/lib/jellyfin-setup.sh
+source "$ROOT_DIR/scripts/lib/jellyfin-setup.sh"
+check_media_ports
 
 mkdir -p \
   "$CONFIG_ROOT/qbittorrent" \
@@ -66,6 +67,8 @@ mkdir -p \
   "$CONFIG_ROOT/radarr" \
   "$CONFIG_ROOT/sonarr" \
   "$CONFIG_ROOT/bazarr" \
+  "$CONFIG_ROOT/jellyfin" \
+  "$CONFIG_ROOT/jellyfin-cache" \
   "$CONFIG_ROOT/emby" \
   "$CONFIG_ROOT/seerr" \
   "$DATA_ROOT/torrents/incomplete" \
@@ -80,14 +83,14 @@ if [[ "${1:-}" == "--add-ons" ]]; then
   docker compose up -d --no-deps --pull never bazarr seerr homepage
 else
   command -v curl >/dev/null || { echo "Erro: instale curl antes do deploy." >&2; exit 1; }
-  prepare_emby_migration
-  docker compose up -d
-  wait_for_emby
-  finish_emby_migration
+  seed_jellyfin_encoding
+  start_media_stack
+  wait_for_jellyfin
 fi
 
 echo
 docker compose ps
 echo
+echo "Jellyfin: http://$(hostname -I | awk '{print $1}'):$JELLYFIN_PORT"
 echo "Emby: http://$(hostname -I | awk '{print $1}'):$EMBY_PORT"
 echo "Homepage: http://$(hostname -I | awk '{print $1}'):$HOMEPAGE_PORT"
