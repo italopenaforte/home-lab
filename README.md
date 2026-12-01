@@ -54,6 +54,8 @@ Veja [docs/install.md](docs/install.md) para preparar o host.
 
 A página inicial fica em `http://HOMEPAGE_SERVER_HOST:3000`. Ajuste
 `HOMEPAGE_SERVER_HOST` no `.env` para o IP reservado ou hostname do servidor.
+Se a rede tiver um Pi-hole em outro aparelho, aponte `HOMEPAGE_PIHOLE_URL` para
+o painel dele e o atalho aparece no grupo Rede.
 
 Depois do primeiro acesso, siga [docs/media-setup.md](docs/media-setup.md) para
 ligar qBittorrent, Prowlarr, Radarr, Sonarr, Jellyfin, Seerr e Bazarr.
