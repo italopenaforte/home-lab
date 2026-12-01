@@ -29,3 +29,9 @@
         icon: bazarr.svg
         href: http://{{HOMEPAGE_VAR_SERVER_HOST}}:{{HOMEPAGE_VAR_BAZARR_PORT}}
         description: Legendas
+
+- Rede:
+    - Pi-hole:
+        icon: pi-hole.svg
+        href: '{{HOMEPAGE_VAR_PIHOLE_URL}}'
+        description: DNS e bloqueio de anúncios

@@ -10,3 +10,6 @@ layout:
   Downloads:
     style: row
     columns: 4
+  Rede:
+    style: row
+    columns: 4

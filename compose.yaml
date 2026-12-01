@@ -155,6 +155,7 @@ services:
       HOMEPAGE_VAR_PROWLARR_PORT: ${PROWLARR_PORT:-9696}
       HOMEPAGE_VAR_BAZARR_PORT: ${BAZARR_PORT:-6767}
       HOMEPAGE_VAR_SEERR_PORT: ${SEERR_PORT:-5055}
+      HOMEPAGE_VAR_PIHOLE_URL: ${HOMEPAGE_PIHOLE_URL:-http://pi.hole:8089/admin}
     volumes:
       - ./config/homepage/services.yaml:/app/config/services.yaml:ro
       - ./config/homepage/settings.yaml:/app/config/settings.yaml:ro
