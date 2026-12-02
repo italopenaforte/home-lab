@@ -120,6 +120,7 @@ services:
       - ${CONFIG_ROOT:-/srv/media/config}/jellyfin:/config
       - ${CONFIG_ROOT:-/srv/media/config}/jellyfin-cache:/cache
       - ${DATA_ROOT:-/srv/media/data}/library:/media:ro
+      - ${DATA_ROOT:-/srv/media/data}/youtube:/youtube:ro
     ports:
       - ${JELLYFIN_PORT:-8096}:8096/tcp
       - 7359:7359/udp
@@ -139,6 +140,69 @@ services:
       - ${SEERR_PORT:-5055}:5055/tcp
     mem_limit: 768m
 
+  # TubeArchivist and its Elasticsearch move together: ES 9.5.5 is the version
+  # TubeArchivist v0.6.x expects. Bump both tags in the same change.
+  tubearchivist:
+    <<: *service-defaults
+    image: bbilly1/tubearchivist:v0.6.1
+    container_name: tubearchivist
+    user: ${PUID:-1000}:${PGID:-1000}
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      TA_HOST: http://${HOMEPAGE_SERVER_HOST:-media-server.local}:${TUBEARCHIVIST_PORT:-8000}
+      TA_USERNAME: ${TUBEARCHIVIST_USERNAME:-admin}
+      TA_PASSWORD: ${TUBEARCHIVIST_PASSWORD:?defina TUBEARCHIVIST_PASSWORD no .env}
+      ELASTIC_PASSWORD: ${TUBEARCHIVIST_ES_PASSWORD:?defina TUBEARCHIVIST_ES_PASSWORD no .env}
+      ES_URL: http://archivist-es:9200
+      REDIS_CON: redis://archivist-redis:6379
+    volumes:
+      - ${DATA_ROOT:-/srv/media/data}/youtube:/youtube
+      - ${CONFIG_ROOT:-/srv/media/config}/tubearchivist/cache:/cache
+    ports:
+      - ${TUBEARCHIVIST_PORT:-8000}:8000/tcp
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
+      interval: 2m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      - archivist-es
+      - archivist-redis
+    mem_limit: 2g
+
+  archivist-redis:
+    <<: *service-defaults
+    image: redis:7-alpine
+    container_name: archivist-redis
+    volumes:
+      - ${CONFIG_ROOT:-/srv/media/config}/tubearchivist/redis:/data
+    expose:
+      - 6379/tcp
+    mem_limit: 256m
+
+  archivist-es:
+    <<: *service-defaults
+    image: bbilly1/tubearchivist-es:9.5.5
+    container_name: archivist-es
+    # The ES image runs as uid 1000 and needs to own its data directory.
+    user: ${PUID:-1000}:0
+    environment:
+      ELASTIC_PASSWORD: ${TUBEARCHIVIST_ES_PASSWORD:?defina TUBEARCHIVIST_ES_PASSWORD no .env}
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+      xpack.security.enabled: "true"
+      discovery.type: single-node
+      path.repo: /usr/share/elasticsearch/data/snapshot
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - ${CONFIG_ROOT:-/srv/media/config}/tubearchivist/es:/usr/share/elasticsearch/data
+    expose:
+      - 9200/tcp
+    mem_limit: 2g
+
   homepage:
     <<: *service-defaults
     image: ghcr.io/gethomepage/homepage:latest
@@ -155,6 +219,7 @@ services:
       HOMEPAGE_VAR_PROWLARR_PORT: ${PROWLARR_PORT:-9696}
       HOMEPAGE_VAR_BAZARR_PORT: ${BAZARR_PORT:-6767}
       HOMEPAGE_VAR_SEERR_PORT: ${SEERR_PORT:-5055}
+      HOMEPAGE_VAR_TUBEARCHIVIST_PORT: ${TUBEARCHIVIST_PORT:-8000}
       HOMEPAGE_VAR_PIHOLE_URL: ${HOMEPAGE_PIHOLE_URL:-http://pi.hole:8089/admin}
     volumes:
       - ./config/homepage/services.yaml:/app/config/services.yaml:ro

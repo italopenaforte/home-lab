@@ -7,6 +7,10 @@
         icon: seerr.svg
         href: http://{{HOMEPAGE_VAR_SERVER_HOST}}:{{HOMEPAGE_VAR_SEERR_PORT}}
         description: Pedir filmes e séries
+    - TubeArchivist:
+        icon: tube-archivist.png
+        href: http://{{HOMEPAGE_VAR_SERVER_HOST}}:{{HOMEPAGE_VAR_TUBEARCHIVIST_PORT}}
+        description: Canais do YouTube
 
 - Downloads:
     - qBittorrent:
