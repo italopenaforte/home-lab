@@ -27,10 +27,12 @@ Serviços incluídos:
 | Bazarr | Busca automática de legendas | `6767` |
 | Jellyfin | Reprodução da biblioteca, com transcodificação por GPU | `8096` |
 | Seerr | Pedidos de filmes e séries | `5055` |
+| TubeArchivist | Baixa canais e playlists do YouTube para o Jellyfin | `8000` |
 | Homepage | Atalhos para todas as interfaces | `3000` |
 
 O FlareSolverr fica disponível apenas dentro da rede Docker, sem porta publicada
-na LAN. Não há proxy reverso nem portas publicadas na internet: a stack foi
+na LAN, assim como o Elasticsearch e o Redis do TubeArchivist (`archivist-es` e
+`archivist-redis`). Não há proxy reverso nem portas publicadas na internet: a stack foi
 projetada para uso na rede local.
 
 ## Host recomendado
@@ -92,14 +94,16 @@ Compose respeita esses valores.
 │   ├── prowlarr/
 │   ├── qbittorrent/
 │   ├── radarr/
-│   └── sonarr/
+│   ├── sonarr/
+│   └── tubearchivist/       # cache/, redis/ e es/ (índice do Elasticsearch)
 └── data/
     ├── torrents/
     │   ├── movies/
     │   └── tv/
-    └── library/
-        ├── movies/
-        └── tv/
+    ├── library/
+    │   ├── movies/
+    │   └── tv/
+    └── youtube/             # vídeos do TubeArchivist, lidos pelo Jellyfin
 ```
 
 qBittorrent, Radarr e Sonarr recebem a mesma montagem `/data`. Assim, imports
@@ -117,8 +121,10 @@ acessa a biblioteca pelos mesmos caminhos `/data/library` para salvar legendas.
 docker compose down                     # para e remove somente esta stack
 ```
 
-As imagens usam o canal estável publicado por cada projeto e só são atualizadas
-quando `scripts/update.sh` é executado. Não há atualização automática.
+O TubeArchivist e o `tubearchivist-es` ficam fixados em versões que funcionam
+juntas; atualize os dois no mesmo commit, seguindo as notas de versão do
+projeto. As demais imagens usam o canal estável publicado por cada projeto. Todas
+só são atualizadas quando `scripts/update.sh` é executado. Não há atualização automática.
 
 ## Capacidade
 

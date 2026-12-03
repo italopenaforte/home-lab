@@ -141,3 +141,42 @@ Jellyfin poderá encontrá-las.
 Para que o Jellyfin atualize o item assim que a legenda chegar, habilite a
 integração em **Settings > Jellyfin** com o endereço `http://jellyfin:8096` e
 uma chave criada em **Painel > Chaves de API** do Jellyfin.
+
+## 8. TubeArchivist
+
+O TubeArchivist acompanha canais e playlists do YouTube, baixa os vídeos novos
+num agendamento e entrega os metadados ao Jellyfin. Cada canal vira uma série e
+os vídeos ficam em temporadas pelo ano de publicação.
+
+Antes do primeiro deploy, preencha no `.env` `TUBEARCHIVIST_PASSWORD` e
+`TUBEARCHIVIST_ES_PASSWORD` (por exemplo com `openssl rand -hex 16`). Sem eles
+o Compose recusa a configuração. Usuário e senha valem só no primeiro start.
+
+Numa stack que já está rodando, crie os diretórios e suba só o necessário:
+
+```bash
+mkdir -p /srv/media/config/tubearchivist/{cache,redis,es} /srv/media/data/youtube
+docker compose up -d tubearchivist archivist-es archivist-redis jellyfin homepage
+```
+
+O Jellyfin é recriado para ganhar a montagem `/youtube` (somente leitura). O
+Elasticsearch leva um ou dois minutos para subir na primeira vez.
+
+1. Acesse `http://IP_DO_SERVIDOR:8000`, entre com o usuário do `.env` e, em
+   **Settings > Scheduling**, defina a busca de novos vídeos e os critérios de
+   download. Inscreva-se nos canais ou playlists em **Channels** e
+   **Playlists**.
+2. Em **Settings > Application**, copie a API key.
+3. No Jellyfin, em **Painel > Plugins > Repositórios**, adicione
+   `TubeArchivistMetadata` com a URL
+   `https://github.com/tubearchivist/tubearchivist-jf-plugin/raw/master/manifest.json`.
+   Instale o plugin **TubeArchivistMetadata** no catálogo e reinicie o
+   Jellyfin.
+4. Na configuração do plugin, informe o endereço `http://tubearchivist:8000` e
+   a API key.
+5. Crie uma biblioteca do tipo **Programas (Shows)** com a pasta `/youtube`.
+   Desmarque todos os provedores de metadados e imagens, exceto
+   `TubeArchivist`; nas temporadas, desmarque todos.
+
+O plugin só garante compatibilidade com a versão mais recente do
+TubeArchivist, então atualize o plugin junto com a imagem.

@@ -67,11 +67,15 @@ mkdir -p \
   "$CONFIG_ROOT/jellyfin" \
   "$CONFIG_ROOT/jellyfin-cache" \
   "$CONFIG_ROOT/seerr" \
+  "$CONFIG_ROOT/tubearchivist/cache" \
+  "$CONFIG_ROOT/tubearchivist/redis" \
+  "$CONFIG_ROOT/tubearchivist/es" \
   "$DATA_ROOT/torrents/incomplete" \
   "$DATA_ROOT/torrents/movies" \
   "$DATA_ROOT/torrents/tv" \
   "$DATA_ROOT/library/movies" \
-  "$DATA_ROOT/library/tv"
+  "$DATA_ROOT/library/tv" \
+  "$DATA_ROOT/youtube"
 
 docker compose config --quiet
 if [[ "${1:-}" == "--add-ons" ]]; then
